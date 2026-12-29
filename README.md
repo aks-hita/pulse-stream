@@ -1,7 +1,7 @@
 # PulseStream 💓⚡
 
 > **Real-Time ECG Arrhythmia Detection & Chaos-Tested Streaming Pipeline**  
-> Built for **Assessment Module 5 (Deployment & Real-Time Implementation)** with **Module 6 (AI Exploration / Robustness & Fault Injection)** integrated as a live interactive lab. Runs **100% free in GitHub Codespaces** with zero local Docker disk usage.
+> Built for **Assessment Module 5 (Deployment & Real-Time Implementation)** with **Module 6 (AI Exploration / Robustness & Fault Injection)** integrated as a live lab. Runs **100% free online** via **Google Colab / Kaggle + Aiven Free Kafka** (zero local disk, zero Docker), with an optional Docker Compose / Redpanda stack included.
 
 ---
 
@@ -29,18 +29,27 @@ flowchart LR
 
 ---
 
-## Run Online (GitHub Codespaces — \$0, Zero Local Disk)
+## Run Online (Recommended — Google Colab / Kaggle + Aiven Free Kafka, \$0)
 
-1. Push this folder to a new **GitHub repository**.
-2. Open **Code → Codespaces → Create codespace on main** (2-core machine; free tier gives 120 core-hours/mo).
-3. Inside the Codespace terminal:
-   ```bash
-   make up
-   ```
-4. Open the forwarded **`5173` (PulseStream Live Dashboard)** preview!
-   - Optional observability views: **`8080`** (Redpanda Console — inspect topics, messages & lag), **`8000/metrics`** (Prometheus metrics).
+1. Open [notebooks/pulsestream_colab.ipynb](notebooks/pulsestream_colab.ipynb) in **Google Colab** (or import from GitHub into **Kaggle Notebooks**).
+2. *(Optional for live Kafka broker)* Create a **permanently free** Apache Kafka service on `https://aiven.io` (no credit card), download `ca.pem`, upload it to Colab, and paste your Service URI & password in Step 4 of the notebook. *(Without Aiven creds, Step 4 still runs cleanly using an in-memory queue dry-run.)*
+3. Run all cells top-to-bottom to generate:
+   - Raw vs. causal `sosfilt` filtered ECG + SNR report (`research/outputs/raw_vs_filtered.png`)
+   - DS1/DS2 training curves & ONNX 1D-CNN export (`models/ecg_cnn.onnx`, `research/outputs/training_curves.png`)
+   - Module 6 noise/polarity/flatline robustness plot (`research/outputs/snr_degradation.png`)
+   - Live streaming trace + `1x/5x/15x/30x` Markdown latency benchmark table
 
-> **Codespaces storage tip:** Stopped codespaces still reserve a 32 GB disk against GitHub Free's 15 GB-month quota. Commit & push your changes, then **delete** the codespace when you're done for the session (`make clean` first if you only want to free Docker volumes).
+---
+
+## Run with Docker Compose + Redpanda (Optional Local / Cloud VM)
+
+If you have Docker on a local machine or cloud VM:
+```bash
+make up
+```
+- **`5173`** — PulseStream Live Dashboard (React + 60 FPS Canvas + live Chaos Controls)
+- **`8080`** — Redpanda Console (topics, messages & lag)
+- **`8000/metrics`** — Prometheus latency & throughput metrics
 
 ---
 
