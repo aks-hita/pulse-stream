@@ -1,0 +1,21 @@
+{
+  "train_beats": 51002,
+  "test_beats": 49692,
+  "train_class_counts": {
+    "0": 45848,
+    "1": 944,
+    "2": 3788,
+    "3": 414,
+    "4": 8
+  },
+  "test_class_counts": {
+    "0": 44240,
+    "1": 1837,
+    "2": 3220,
+    "3": 388,
+    "4": 7
+  },
+  "avg_train_snr_db": 1.9,
+  "avg_test_snr_db": 1.61,
+  "split_strategy": "de Chazal DS1/DS2 strict patient-level split (zero identity leakage)"
+}

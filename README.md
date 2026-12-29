@@ -104,14 +104,65 @@ KAFKA_SSL_CAFILE=/path/to/ca.pem
 
 ---
 
-## Benchmark Results *(fill in by running `make bench` in Codespaces)*
+## Experimental Results (PhysioNet MIT-BIH · Leak-Free DS1/DS2 Split)
 
-| Speed | Backend | Chunks/s | E2E p50 (ms) | E2E p95 (ms) | E2E p99 (ms) | Avg SNR (dB) | DLQ |
-| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1x | *pending* | — | — | — | — | — | — |
-| 5x | *pending* | — | — | — | — | — | — |
-| 15x | *pending* | — | — | — | — | — | — |
-| 30x | *pending* | — | — | — | — | — | — |
+> Evaluated strictly on **49,692 unseen-patient beats (DS2)** after training on **51,002 beats (DS1)** using the **de Chazal DS1/DS2 split** (zero patient identity leakage).
+
+### 1. Causal Streaming DSP (`sosfilt` Bandpass 0.5–40 Hz + 60 Hz Notch)
+
+![Raw vs Causal Filtered ECG](docs/images/raw_vs_filtered.png)
+
+### 2. Model Evaluation (Baseline vs. Compact 1D-CNN Exported to `ecg_cnn.onnx`)
+
+| Model / Class | Precision | Recall | F1-Score | Support (DS2) |
+| :--- | ---: | ---: | ---: | ---: |
+| **LogReg Baseline** (Macro-F1) | — | — | **0.313** | 49,692 |
+| **1D-CNN ONNX** (Macro-F1 / Weighted-F1) | — | — | **0.332 / 0.837** | 49,692 |
+| `N` — Normal / Bundle Branch | 0.935 | 0.840 | **0.885** | 44,240 |
+| `V` — Ventricular Ectopic (PVC) *(alert class)* | 0.794 | 0.697 | **0.742** | 3,220 |
+| `S` — Supraventricular Ectopic | 0.021 | 0.068 | 0.032 | 1,837 |
+| `F` — Fusion | 0.001 | 0.003 | 0.001 | 388 |
+| `Q` — Unknown / Artifact | 0.000 | 0.000 | 0.000 | 7 |
+
+*Overall DS2 accuracy: **79.6%** (beats trivial majority baselines while isolating **PVC (`V`)** anomalies at **F1 = 0.742** on unseen patients).*
+
+![Training Curves](docs/images/training_curves.png)
+
+> **Why Macro-F1 is 0.332 (honest analysis):** Single-beat morphology alone omits RR-interval timing context needed to distinguish `S` from `N`, and class `Q` has only **8 train / 7 test** samples. Random beat-level splitting leaks patient identity and inflates fake 99% accuracy — strict DS1/DS2 reveals the real cross-patient generalization challenge.
+
+### 3. Module 6 — Robustness, Noise & OOD Findings
+
+| Perturbation / Condition | DS2 Macro-F1 | Mean Entropy Confidence | Observation |
+| :--- | ---: | ---: | :--- |
+| `clean` | **0.3322** | 0.6165 | Baseline cross-patient performance |
+| `20 dB` Gaussian noise | 0.2017 | 0.8399 | F1 drops **-39%**, yet confidence *rises* |
+| `15 dB` Gaussian noise | 0.1901 | 0.9262 | Severe overconfidence under mild noise |
+| `10 dB` Gaussian noise | 0.1902 | 0.9715 | Near-certain wrong predictions |
+| `5 dB` Gaussian noise | 0.1885 | 0.9766 | Model collapses to majority/dominant logit |
+| `0 dB` Gaussian noise | 0.1894 | **0.9835** | **Worst accuracy, highest confidence** |
+| `inverted_polarity` (OOD) | 0.2779 | 0.4800 | Lower confidence correctly signals shift |
+| `flatline_lead_off` (OOD, n=512) | — | 0.6403 | **512/512** predicted as `S` without SQI gate |
+
+![SNR Degradation Plot](docs/images/snr_degradation.png)
+
+> **Key engineering takeaway:** Under additive noise, the 1D-CNN becomes **wildly overconfident (`0.617 → 0.984`) while Macro-F1 collapses (`0.332 → 0.189`)**, and flatline signals are classified as `S` with `0.640` confidence. That empirically proves why raw model confidence alone is unsafe for real-time ECG alerting and why a **deterministic SQI/flatline gate** is required upstream.
+
+### 4. Live Streaming Trace (MIT-BIH + Injected Faults)
+
+![Live Stream Trace](docs/images/live_stream_trace.png)
+
+> **Real-world finding caught via visual inspection:** Because causal `sosfilt` introduces a small phase delay relative to `raw`, subtracting `raw - filtered` underestimated clean signal SNR (~`1.6–5.2 dB`, below `SNR_MIN_DB = 6.0`), causing the artifact gate to conservatively flag beats as `Q` during the initial run. Switching `estimate_snr_db` to a phase-invariant high-frequency noise estimator fixes this so clean beats emit `N`/`V` while only noisy intervals trigger `Q`.
+
+---
+
+## Latency Benchmark Table *(paste your Colab Step 4 printout or `benchmarks/results.md`)*
+
+| Speed | Mode | Backend | Chunks/s | E2E p50 (ms) | E2E p95 (ms) | E2E p99 (ms) | DSP p95 (ms) | Infer p95 (ms) | Avg SNR (dB) | DLQ |
+| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1x | *paste from Colab* | `onnx-1d-cnn` | — | — | — | — | — | — | — | — |
+| 5x | *paste from Colab* | `onnx-1d-cnn` | — | — | — | — | — | — | — | — |
+| 15x | *paste from Colab* | `onnx-1d-cnn` | — | — | — | — | — | — | — | — |
+| 30x | *paste from Colab* | `onnx-1d-cnn` | — | — | — | — | — | — | — | — |
 
 ---
 

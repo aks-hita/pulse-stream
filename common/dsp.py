@@ -49,16 +49,21 @@ class StreamingEcgFilter:
 
 
 def estimate_snr_db(raw: np.ndarray, filtered: np.ndarray) -> float:
-    """Estimate in-stream SNR (dB) treating removed energy (raw - filtered) as noise.
+    """Phase-invariant streaming SNR estimate (dB).
 
-    Handles flatline / detached-lead gracefully by returning a low SNR score.
+    Uses the robust MAD of the 2nd difference on `raw` (scaled by sqrt(6) for
+    white noise variance) so causal `sosfilt` group delay and sharp QRS peaks
+    do not artificially deflate SNR on clean ECG chunks.
     """
     sig_power = float(np.mean(np.square(filtered)))
     if sig_power < 1e-6:
         return -20.0
-    # Subtract residual DC offset before estimating noise power
-    noise = (raw - float(np.mean(raw))) - filtered
-    noise_power = float(np.mean(np.square(noise))) + 1e-9
+    if raw.size < 4:
+        return 10.0
+    d2 = np.diff(raw.astype(np.float64, copy=False), n=2)
+    mad = float(np.median(np.abs(d2)))
+    noise_std = mad / (0.6745 * np.sqrt(6.0))
+    noise_power = (noise_std * noise_std) + 1e-9
     snr = 10.0 * np.log10(sig_power / noise_power)
     return float(np.clip(snr, -20.0, 40.0))
 

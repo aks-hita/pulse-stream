@@ -1,0 +1,40 @@
+{
+  "clean": {
+    "macro_f1": 0.3322,
+    "mean_confidence": 0.6165
+  },
+  "20dB": {
+    "macro_f1": 0.2017,
+    "mean_confidence": 0.8399
+  },
+  "15dB": {
+    "macro_f1": 0.1901,
+    "mean_confidence": 0.9262
+  },
+  "10dB": {
+    "macro_f1": 0.1902,
+    "mean_confidence": 0.9715
+  },
+  "5dB": {
+    "macro_f1": 0.1885,
+    "mean_confidence": 0.9766
+  },
+  "0dB": {
+    "macro_f1": 0.1894,
+    "mean_confidence": 0.9835
+  },
+  "inverted_polarity": {
+    "macro_f1": 0.2779,
+    "mean_confidence": 0.48
+  },
+  "flatline_lead_off": {
+    "predicted_distribution": {
+      "0": 0,
+      "1": 512,
+      "2": 0,
+      "3": 0,
+      "4": 0
+    },
+    "mean_confidence": 0.6403
+  }
+}
