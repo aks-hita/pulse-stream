@@ -1,0 +1,1 @@
+# Trained ONNX artifacts (ecg_cnn.onnx) and eval_summary.json are generated here by `make train`.

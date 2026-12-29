@@ -1,0 +1,46 @@
+{
+  "name": "PulseStream — Real-Time ECG Anomaly Pipeline",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {
+      "version": "latest",
+      "moby": true
+    },
+    "ghcr.io/devcontainers/features/python:1": {
+      "version": "3.11"
+    },
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "20"
+    }
+  },
+  "forwardPorts": [5173, 8000, 8080, 19092],
+  "portsAttributes": {
+    "5173": {
+      "label": "PulseStream Live Dashboard",
+      "onAutoForward": "openPreview"
+    },
+    "8000": {
+      "label": "FastAPI WebSocket & /metrics",
+      "onAutoForward": "silent"
+    },
+    "8080": {
+      "label": "Redpanda Console (Topics & Lag)",
+      "onAutoForward": "notify"
+    },
+    "19092": {
+      "label": "Redpanda Kafka API",
+      "onAutoForward": "ignore"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-azuretools.vscode-docker",
+        "esbenp.prettier-vscode"
+      ]
+    }
+  },
+  "postCreateCommand": "cp -n .env.example .env || true; echo 'Ready! Run: make up (or docker compose up --build)'",
+  "remoteUser": "vscode"
+}
