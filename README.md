@@ -155,14 +155,20 @@ KAFKA_SSL_CAFILE=/path/to/ca.pem
 
 ---
 
-## Latency Benchmark Table *(paste your Colab Step 4 printout or `benchmarks/results.md`)*
+## Latency Benchmark Results (Colab CPU · `onnx-1d-cnn` · In-Memory Dry-Run)
+
+> Measures pure streaming compute (`queue → causal sosfilt DSP → R-peak → ONNX 1D-CNN → alert gate`) **without** a remote Kafka network hop. Add Aiven Free Kafka credentials in Step 4 to overlay real broker RTT.
 
 | Speed | Mode | Backend | Chunks/s | E2E p50 (ms) | E2E p95 (ms) | E2E p99 (ms) | DSP p95 (ms) | Infer p95 (ms) | Avg SNR (dB) | DLQ |
 | :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1x | *paste from Colab* | `onnx-1d-cnn` | — | — | — | — | — | — | — | — |
-| 5x | *paste from Colab* | `onnx-1d-cnn` | — | — | — | — | — | — | — | — |
-| 15x | *paste from Colab* | `onnx-1d-cnn` | — | — | — | — | — | — | — | — |
-| 30x | *paste from Colab* | `onnx-1d-cnn` | — | — | — | — | — | — | — | — |
+| 1x | `in-memory` | `onnx-1d-cnn` | 19.4 | 1.01 | 1.87 | 2.11 | 1.07 | 0.53 | -0.95 | 7 |
+| 5x | `in-memory` | `onnx-1d-cnn` | 97.0 | 1.08 | 1.78 | 1.98 | 1.06 | 0.67 | 0.38 | 0 |
+| 15x | `in-memory` | `onnx-1d-cnn` | 280.0 | 0.87 | 1.73 | 2.29 | 0.96 | 0.69 | 0.28 | 0 |
+| 30x | `in-memory` | `onnx-1d-cnn` | 542.7 | 0.63 | 1.06 | 1.49 | 0.71 | 0.002\* | 0.17 | 0 |
+
+- **All 7 injected late/out-of-order packets** during the `1x` chaos window (at `t = 12 s`, beyond the `500 ms` watermark) were routed cleanly to the DLQ (`0` false drops at `5x–30x` clean replay).
+- **\*Note:** At `30x`, most 18-sample chunks do not complete a new beat window, so `p95` chunk-level `infer_ms` reflects zero-beat chunks (`p99`/beat-only inference stays ~`0.5–0.7 ms`).
+- **Avg SNR shown above** reflects the pre-fix phase-shifted `raw - filtered` estimator; re-running with the patched phase-invariant estimator in [`common/dsp.py`](common/dsp.py) removes that bias.
 
 ---
 
