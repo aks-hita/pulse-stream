@@ -144,29 +144,23 @@ def main() -> None:
         history["val_macro_f1"].append(round(float(macro_f1), 4))
         print(f"Epoch {epoch:02d}/{args.epochs} | loss={avg_loss:.4f} | DS2 macro-F1={macro_f1:.4f}")
 
+    label_ids = list(range(len(BEAT_CLASSES)))
     report = classification_report(
-        y_test, y_pred, target_names=list(BEAT_CLASSES), zero_division=0, output_dict=True
+        y_test,
+        y_pred,
+        labels=label_ids,
+        target_names=list(BEAT_CLASSES),
+        zero_division=0,
+        output_dict=True,
     )
-    cm = confusion_matrix(y_test, y_pred, labels=list(range(len(BEAT_CLASSES))))
+    cm = confusion_matrix(y_test, y_pred, labels=label_ids)
 
     print("\n=== DS2 Classification Report ===")
-    print(classification_report(y_test, y_pred, target_names=list(BEAT_CLASSES), zero_division=0))
-
-    # Export ONNX model for real-time CPU stream processor
-    onnx_path = models_dir / "ecg_cnn.onnx"
-    torch.save(model.state_dict(), models_dir / "ecg_cnn.pt")
-    model_cpu = model.to("cpu").eval()
-    dummy = torch.randn(1, 1, BEAT_WINDOW, dtype=torch.float32)
-    torch.onnx.export(
-        model_cpu,
-        dummy,
-        str(onnx_path),
-        input_names=["ecg_window"],
-        output_names=["logits"],
-        dynamic_axes={"ecg_window": {0: "batch"}, "logits": {0: "batch"}},
-        opset_version=17,
+    print(
+        classification_report(
+            y_test, y_pred, labels=label_ids, target_names=list(BEAT_CLASSES), zero_division=0
+        )
     )
-    print(f"Exported ONNX model -> {onnx_path}")
 
     summary = {
         "baseline_macro_f1": round(float(base_macro_f1), 4),
@@ -176,6 +170,24 @@ def main() -> None:
         "confusion_matrix": cm.tolist(),
     }
     (models_dir / "eval_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    torch.save(model.state_dict(), models_dir / "ecg_cnn.pt")
+
+    # Export ONNX model for real-time CPU stream processor
+    onnx_path = models_dir / "ecg_cnn.onnx"
+    model_cpu = model.to("cpu").eval()
+    dummy = torch.randn(1, 1, BEAT_WINDOW, dtype=torch.float32)
+    export_kwargs = dict(
+        input_names=["ecg_window"],
+        output_names=["logits"],
+        dynamic_axes={"ecg_window": {0: "batch"}, "logits": {0: "batch"}},
+        opset_version=17,
+    )
+    try:
+        # Force legacy TorchScript exporter on PyTorch 2.9+ (avoids missing onnxscript error)
+        torch.onnx.export(model_cpu, dummy, str(onnx_path), dynamo=False, **export_kwargs)
+    except TypeError:
+        torch.onnx.export(model_cpu, dummy, str(onnx_path), **export_kwargs)
+    print(f"Exported ONNX model -> {onnx_path}")
 
 
 if __name__ == "__main__":
