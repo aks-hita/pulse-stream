@@ -1,12 +1,6 @@
 {
   "name": "PulseStream — Real-Time ECG Anomaly Pipeline",
-  "image": "mcr.microsoft.com/devcontainers/python:3.11-bookworm",
-  "features": {
-    "ghcr.io/devcontainers/features/docker-in-docker:2": {
-      "version": "latest",
-      "moby": true
-    }
-  },
+  "image": "mcr.microsoft.com/devcontainers/universal:2",
   "forwardPorts": [5173, 8000, 8080, 19092],
   "portsAttributes": {
     "5173": {
@@ -26,15 +20,5 @@
       "onAutoForward": "ignore"
     }
   },
-  "customizations": {
-    "vscode": {
-      "extensions": [
-        "ms-python.python",
-        "ms-azuretools.vscode-docker",
-        "esbenp.prettier-vscode"
-      ]
-    }
-  },
-  "postCreateCommand": "cp -n .env.example .env || true; echo 'Ready! Run: make up (or docker compose up --build)'",
-  "remoteUser": "vscode"
+  "postCreateCommand": "cp -n .env.example .env || true; echo 'Ready! Run: make up'"
 }
